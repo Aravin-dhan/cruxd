@@ -164,13 +164,13 @@ export default function SignPage() {
 
       if (sigL && nameL && desigL && dateL) {
         return {
-          sigX: sigL.x + Math.max(sigL.w, 42) + 8,
+          sigX: sigL.x + 50,
           sigTopY: sigL.baseY - 22,
-          nameX: nameL.x + Math.max(nameL.w, 28) + 6,
+          nameX: nameL.x + 34,
           nameBaseY: nameL.baseY,
-          desigX: desigL.x + Math.max(desigL.w, 52) + 6,
+          desigX: desigL.x + 58,
           desigBaseY: desigL.baseY,
-          dateX: dateL.x + Math.max(dateL.w, 22) + 6,
+          dateX: dateL.x + 28,
           dateBaseY: dateL.baseY,
           pageWidth: width,
           pageHeight: height,
@@ -459,21 +459,21 @@ export default function SignPage() {
                 if (ctx && sigPadRef.current) ctx.clearRect(0, 0, sigPadRef.current.width, sigPadRef.current.height);
                 setSigDataUrl("");
               }}
-              style={{ padding: "6px 10px", borderRadius: 6, border: "1px solid #d1d5db", background: "#fff", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+              style={{ padding: "6px 10px", borderRadius: 6, border: "1px solid #d1d5db", background: "#fff", color: "#111827", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
             >
               Clear
             </button>
             <button
               type="button"
               onClick={() => setSigDataUrl("/thunai-sig.png")}
-              style={{ padding: "6px 10px", borderRadius: 6, border: "1px solid #d1d5db", background: "#fff", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+              style={{ padding: "6px 10px", borderRadius: 6, border: "1px solid #d1d5db", background: "#fff", color: "#111827", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
             >
               Default Signature
             </button>
             <button
               type="button"
               onClick={() => setOffset({ dx: 0, dy: 0 })}
-              style={{ padding: "6px 10px", borderRadius: 6, border: "1px solid #d1d5db", background: "#fff", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+              style={{ padding: "6px 10px", borderRadius: 6, border: "1px solid #d1d5db", background: "#fff", color: "#111827", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
             >
               Snap Position
             </button>

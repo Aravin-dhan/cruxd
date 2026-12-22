@@ -64,6 +64,7 @@ export default function SignPage() {
   const [totalPages, setTotalPages] = useState<number>(3);
   const [anchor, setAnchor] = useState<AnchorOffsets>(DEFAULT_ANCHOR);
   const [offset, setOffset] = useState<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
+  const [canvasDims, setCanvasDims] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
   const [statusMsg, setStatusMsg] = useState<string>("");
   const [isDraggingOver, setIsDraggingOver] = useState(false);
 
@@ -214,10 +215,11 @@ export default function SignPage() {
     if (ctx) {
       await page.render({ canvasContext: ctx, viewport: vp }).promise;
     }
+    setCanvasDims({ w: canvas.clientWidth || vp.width, h: canvas.clientHeight || vp.height });
   }
 
   async function loadPdfFile(idx: number, list = files) {
-    if (!libsReady.pdfJs || !list[idx]) return;
+    if (!window.pdfjsLib || !list[idx]) return;
     const doc = await window.pdfjsLib.getDocument({ data: list[idx].bytes.slice() }).promise;
     pdfJsDocRef.current = doc;
     setTotalPages(doc.numPages);
@@ -382,10 +384,26 @@ export default function SignPage() {
     }
   }
 
-  const canvasW = pdfCanvasRef.current?.clientWidth || 0;
-  const canvasH = pdfCanvasRef.current?.clientHeight || 0;
+  const canvasW = canvasDims.w || pdfCanvasRef.current?.clientWidth || 0;
+  const canvasH = canvasDims.h || pdfCanvasRef.current?.clientHeight || 0;
   const sx = canvasW ? canvasW / anchor.pageWidth : 1;
   const sy = canvasH ? canvasH / anchor.pageHeight : 1;
+
+  useEffect(() => {
+    const onResize = () => {
+      if (pdfCanvasRef.current && pdfCanvasRef.current.clientWidth > 0) {
+        setCanvasDims({ w: pdfCanvasRef.current.clientWidth, h: pdfCanvasRef.current.clientHeight });
+      }
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  useEffect(() => {
+    if (libsReady.pdfJs && activeIdx >= 0 && files[activeIdx] && !pdfJsDocRef.current) {
+      loadPdfFile(activeIdx);
+    }
+  }, [libsReady.pdfJs]);
 
   return (
     <div style={{ minHeight: "100vh", background: "#f7f5f0", color: "#111827", fontFamily: "system-ui, -apple-system, sans-serif" }}>

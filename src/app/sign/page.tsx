@@ -54,6 +54,9 @@ export default function SignPage() {
   const [signerName, setSignerName] = useState("Aravindhan");
   const [signerDesig, setSignerDesig] = useState("Partner");
   const [signDate, setSignDate] = useState(formatToday);
+  const [fontChoice, setFontChoice] = useState<"Helvetica" | "HelveticaBold" | "TimesRoman" | "TimesRomanBold" | "Courier">("Helvetica");
+  const [fontSize, setFontSize] = useState<number>(13);
+  const [sigScale, setSigScale] = useState<number>(1.25);
   const [sigDataUrl, setSigDataUrl] = useState<string>("/thunai-sig.png");
   const [files, setFiles] = useState<QueuedFile[]>([]);
   const [activeIdx, setActiveIdx] = useState<number>(-1);
@@ -86,6 +89,9 @@ export default function SignPage() {
         const parsed = JSON.parse(saved);
         if (parsed.name) setSignerName(parsed.name);
         if (parsed.desig) setSignerDesig(parsed.desig);
+        if (parsed.fontChoice) setFontChoice(parsed.fontChoice);
+        if (typeof parsed.fontSize === "number") setFontSize(parsed.fontSize);
+        if (typeof parsed.sigScale === "number") setSigScale(parsed.sigScale);
         if (parsed.sigDataUrl) setSigDataUrl(parsed.sigDataUrl);
       }
     } catch {
@@ -97,12 +103,12 @@ export default function SignPage() {
     try {
       localStorage.setItem(
         "thunai_signer_v2",
-        JSON.stringify({ name: signerName, desig: signerDesig, sigDataUrl })
+        JSON.stringify({ name: signerName, desig: signerDesig, fontChoice, fontSize, sigScale, sigDataUrl })
       );
     } catch {
       // ignore storage errors
     }
-  }, [signerName, signerDesig, sigDataUrl]);
+  }, [signerName, signerDesig, fontChoice, fontSize, sigScale, sigDataUrl]);
 
   useEffect(() => {
     const canvas = sigPadRef.current;
@@ -276,21 +282,20 @@ export default function SignPage() {
 
     const page = pages[pageIdx];
     const { height } = page.getSize();
-    const font = await pdfDoc.embedFont(PDFLib.StandardFonts.TimesRoman);
+    const font = await pdfDoc.embedFont(PDFLib.StandardFonts[fontChoice] || PDFLib.StandardFonts.Helvetica);
 
     if (sigDataUrl) {
       const imgBytes = await fetch(sigDataUrl).then((r) => r.arrayBuffer());
       const pngImg = await pdfDoc.embedPng(imgBytes);
-      const dims = pngImg.scaleToFit(46, 25);
+      const dims = pngImg.scaleToFit(46 * sigScale, 25 * sigScale);
       page.drawImage(pngImg, {
         x: useAnchor.sigX + offset.dx,
-        y: height - (useAnchor.sigTopY + offset.dy + dims.height),
+        y: height - (useAnchor.sigTopY + 25 + offset.dy),
         width: dims.width,
         height: dims.height,
       });
     }
 
-    const fontSize = 10.5;
     const color = PDFLib.rgb(0, 0, 0);
     if (signerName.trim()) {
       page.drawText(signerName.trim(), {
@@ -507,6 +512,52 @@ export default function SignPage() {
             </div>
           </div>
 
+          <div style={{ marginTop: 10 }}>
+            <label style={{ display: "block", fontSize: 12, fontWeight: 600, marginBottom: 4 }}>Font Style</label>
+            <select
+              value={fontChoice}
+              onChange={(e) => setFontChoice(e.target.value as any)}
+              style={{ width: "100%", padding: "8px 10px", borderRadius: 6, border: "1px solid #d1d5db", fontSize: 14, color: "#111827", background: "#fff" }}
+            >
+              <option value="Helvetica">Helvetica (Clean Sans)</option>
+              <option value="HelveticaBold">Helvetica Bold</option>
+              <option value="TimesRoman">Times New Roman</option>
+              <option value="TimesRomanBold">Times New Roman Bold</option>
+              <option value="Courier">Courier (Typewriter)</option>
+            </select>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 10 }}>
+            <div>
+              <label style={{ display: "block", fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
+                Text Size ({fontSize} pt)
+              </label>
+              <input
+                type="range"
+                min={9}
+                max={20}
+                step={0.5}
+                value={fontSize}
+                onChange={(e) => setFontSize(parseFloat(e.target.value))}
+                style={{ width: "100%" }}
+              />
+            </div>
+            <div>
+              <label style={{ display: "block", fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
+                Signature Size ({Math.round(sigScale * 100)}%)
+              </label>
+              <input
+                type="range"
+                min={0.7}
+                max={2.0}
+                step={0.05}
+                value={sigScale}
+                onChange={(e) => setSigScale(parseFloat(e.target.value))}
+                style={{ width: "100%" }}
+              />
+            </div>
+          </div>
+
           <h2 style={{ margin: "18px 0 10px", fontSize: 13, textTransform: "uppercase", letterSpacing: "0.6px", color: "#972e31" }}>
             2. Student PDF(s)
           </h2>
@@ -683,20 +734,65 @@ export default function SignPage() {
                       style={{
                         position: "absolute",
                         left: (anchor.sigX - 54) * sx,
-                        top: 4 * sy,
-                        height: 24 * sy,
+                        top: (29 - 25 * sigScale) * sy,
+                        height: 25 * sigScale * sy,
                         objectFit: "contain",
                         pointerEvents: "none",
                       }}
                     />
                   )}
-                  <div style={{ position: "absolute", left: (anchor.nameX - 54) * sx, top: (anchor.nameBaseY - anchor.sigTopY - 6) * sy, fontFamily: "'Times New Roman', serif", fontSize: 10.5 * sy, color: "#000", whiteSpace: "nowrap" }}>
+                  <div
+                    style={{
+                      position: "absolute",
+                      left: (anchor.nameX - 54) * sx,
+                      top: (anchor.nameBaseY - anchor.sigTopY + 4 - fontSize * 0.85) * sy,
+                      fontFamily: fontChoice.startsWith("Helvetica")
+                        ? "Helvetica, Arial, sans-serif"
+                        : fontChoice === "Courier"
+                        ? "'Courier New', monospace"
+                        : "'Times New Roman', serif",
+                      fontWeight: fontChoice.endsWith("Bold") ? 700 : 400,
+                      fontSize: fontSize * sy,
+                      color: "#000",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
                     {signerName}
                   </div>
-                  <div style={{ position: "absolute", left: (anchor.desigX - 54) * sx, top: (anchor.desigBaseY - anchor.sigTopY - 6) * sy, fontFamily: "'Times New Roman', serif", fontSize: 10.5 * sy, color: "#000", whiteSpace: "nowrap" }}>
+                  <div
+                    style={{
+                      position: "absolute",
+                      left: (anchor.desigX - 54) * sx,
+                      top: (anchor.desigBaseY - anchor.sigTopY + 4 - fontSize * 0.85) * sy,
+                      fontFamily: fontChoice.startsWith("Helvetica")
+                        ? "Helvetica, Arial, sans-serif"
+                        : fontChoice === "Courier"
+                        ? "'Courier New', monospace"
+                        : "'Times New Roman', serif",
+                      fontWeight: fontChoice.endsWith("Bold") ? 700 : 400,
+                      fontSize: fontSize * sy,
+                      color: "#000",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
                     {signerDesig}
                   </div>
-                  <div style={{ position: "absolute", left: (anchor.dateX - 54) * sx, top: (anchor.dateBaseY - anchor.sigTopY - 6) * sy, fontFamily: "'Times New Roman', serif", fontSize: 10.5 * sy, color: "#000", whiteSpace: "nowrap" }}>
+                  <div
+                    style={{
+                      position: "absolute",
+                      left: (anchor.dateX - 54) * sx,
+                      top: (anchor.dateBaseY - anchor.sigTopY + 4 - fontSize * 0.85) * sy,
+                      fontFamily: fontChoice.startsWith("Helvetica")
+                        ? "Helvetica, Arial, sans-serif"
+                        : fontChoice === "Courier"
+                        ? "'Courier New', monospace"
+                        : "'Times New Roman', serif",
+                      fontWeight: fontChoice.endsWith("Bold") ? 700 : 400,
+                      fontSize: fontSize * sy,
+                      color: "#000",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
                     {signDate}
                   </div>
                 </div>

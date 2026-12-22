@@ -353,7 +353,7 @@ export default function SignPage() {
     ctx.lineWidth = 2.4;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    ctx.strokeStyle = "#0b3d91";
+    ctx.strokeStyle = "#000000";
     const pt = getPadPoint(e);
     ctx.beginPath();
     ctx.moveTo(pt.x, pt.y);
